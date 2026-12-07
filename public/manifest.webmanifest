@@ -1,1 +1,15 @@
 
+{
+  "id": "/",
+  "name": "NARA AI Assistant",
+  "short_name": "NARA",
+  "description": "Your personal AI assistant",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080d18",
+  "theme_color": "#080d18",
+  "icons": []
+}
+
