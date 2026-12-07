@@ -1,4 +1,3 @@
-
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
 
@@ -6,6 +5,20 @@ type ChatMessage = {
   role: "user" | "assistant";
   content: string;
 };
+
+function isChatMessage(message: unknown): message is ChatMessage {
+  if (typeof message !== "object" || message === null) {
+    return false;
+  }
+
+  const candidate = message as Record<string, unknown>;
+
+  return (
+    (candidate.role === "user" || candidate.role === "assistant") &&
+    typeof candidate.content === "string" &&
+    candidate.content.trim().length > 0
+  );
+}
 
 export async function POST(request: Request) {
   try {
@@ -18,16 +31,30 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
-    const messages = body.messages;
+    let body: unknown;
+
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid JSON body." },
+        { status: 400 }
+      );
+    }
+
+    if (typeof body !== "object" || body === null) {
+      return NextResponse.json(
+        { error: "Invalid message format." },
+        { status: 400 }
+      );
+    }
+
+    const messages = (body as Record<string, unknown>).messages;
 
     if (
       !Array.isArray(messages) ||
-      !messages.every(
-        (message: any) =>
-          (message.role === "user" || message.role === "assistant") &&
-          typeof message.content === "string"
-      )
+      messages.length === 0 ||
+      !messages.every(isChatMessage)
     ) {
       return NextResponse.json(
         { error: "Invalid message format." },
@@ -37,13 +64,11 @@ export async function POST(request: Request) {
 
     const client = new OpenAI({ apiKey });
 
-    const chatMessages = messages as ChatMessage[];
-
     const response = await client.responses.create({
       model: "gpt-5-mini",
       instructions:
         "You are NARA, a helpful futuristic personal AI assistant with a calm, professional JARVIS-inspired personality. Be clear, intelligent and concise. Never claim to have performed an action unless it actually happened. Ask for approval before external actions.",
-      input: chatMessages.map((message) => ({
+      input: messages.map((message) => ({
         role: message.role,
         content: message.content,
       })),
@@ -61,4 +86,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
